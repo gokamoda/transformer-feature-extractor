@@ -11,7 +11,7 @@ from feature_extractor.models.architecture import (
     BaseModelArchitecture,
 )
 
-from .load import load_causal_model
+from .load import empty_device_cache, load_causal_model
 
 
 def _get_model_level_module(
@@ -20,7 +20,7 @@ def _get_model_level_module(
     field_name: str,
     model: PreTrainedModel | None = None,
     model_name: str | None = None,
-    device: str | None = None,
+    device: str = "auto",
 ) -> torch.nn.Module:
     assert module_field is not None, f"Architecture does not specify a {field_name}."
 
@@ -36,7 +36,7 @@ def _get_model_level_module(
         del model_module
         del model
         gc.collect()
-        torch.cuda.empty_cache()
+        empty_device_cache()
 
     return module
 
@@ -45,7 +45,7 @@ def get_word_embedding_module(
     architecture: BaseModelArchitecture,
     model: PreTrainedModel | None = None,
     model_name: str | None = None,
-    device: str | None = None,
+    device: str = "auto",
 ) -> torch.nn.Module:
     """Return a detached copy of the model's token embedding module."""
     return _get_model_level_module(
@@ -62,7 +62,7 @@ def get_absolute_pos_embedding_module(
     architecture: BaseModelArchitecture,
     model: PreTrainedModel | None = None,
     model_name: str | None = None,
-    device: str | None = None,
+    device: str = "auto",
 ) -> torch.nn.Module:
     """Return a detached copy of the model's absolute position embeddings."""
     return _get_model_level_module(
@@ -80,7 +80,7 @@ def get_pre_attn_norm_module(
     layer_index: int,
     model: PreTrainedModel | None = None,
     model_name: str | None = None,
-    device: str | None = None,
+    device: str = "auto",
 ) -> torch.nn.Module:
     assert architecture.pre_attn_ln_field is not None, (
         "Architecture does not specify a pre-attention layer norm field."
@@ -106,7 +106,7 @@ def get_pre_attn_norm_module(
         del model_module
         del model
         gc.collect()
-        torch.cuda.empty_cache()
+        empty_device_cache()
 
     return pre_attn_norm_module
 
@@ -118,7 +118,7 @@ def _get_attn_norm_module(
     layer_index: int,
     model: PreTrainedModel | None = None,
     model_name: str | None = None,
-    device: str | None = None,
+    device: str = "auto",
 ) -> torch.nn.Module:
     assert norm_field is not None, f"Architecture does not specify a {field_name}."
 
@@ -142,7 +142,7 @@ def _get_attn_norm_module(
         del model_module
         del model
         gc.collect()
-        torch.cuda.empty_cache()
+        empty_device_cache()
 
     return norm_module
 
@@ -152,7 +152,7 @@ def get_q_norm_module(
     layer_index: int,
     model: PreTrainedModel | None = None,
     model_name: str | None = None,
-    device: str | None = None,
+    device: str = "auto",
 ) -> torch.nn.Module:
     """Return the RMSNorm applied to q_proj output (before RoPE), if any.
 
@@ -175,7 +175,7 @@ def get_k_norm_module(
     layer_index: int,
     model: PreTrainedModel | None = None,
     model_name: str | None = None,
-    device: str | None = None,
+    device: str = "auto",
 ) -> torch.nn.Module:
     """Return the RMSNorm applied to k_proj output (before RoPE), if any.
 
@@ -199,7 +199,7 @@ def get_qkv_proj_module_gpt2(
     modules: list[Literal["q_proj", "k_proj", "v_proj"]],
     model: PreTrainedModel | None = None,
     model_name: str | None = None,
-    device: str | None = None,
+    device: str = "auto",
 ):
     if model is None:
         load_model_inside_function = True
@@ -269,7 +269,7 @@ def get_qkv_proj_module_gpt2(
         del model_module
         del model
         gc.collect()
-        torch.cuda.empty_cache()
+        empty_device_cache()
 
     return retrieved_modules
 
@@ -280,7 +280,7 @@ def get_qkv_proj_module_independent_linear(
     modules: list[Literal["q_proj", "k_proj", "v_proj"]],
     model: PreTrainedModel | None = None,
     model_name: str | None = None,
-    device: str | None = None,
+    device: str = "auto",
 ):
     if model is None:
         load_model_inside_function = True
@@ -326,7 +326,7 @@ def get_qkv_proj_module_independent_linear(
         del model_module
         del model
         gc.collect()
-        torch.cuda.empty_cache()
+        empty_device_cache()
 
     return retrieved_modules
 
@@ -357,7 +357,7 @@ def get_o_proj_module(
         del model_module
         del model
         gc.collect()
-        torch.cuda.empty_cache()
+        empty_device_cache()
     return o_proj_module
 
 
@@ -459,7 +459,7 @@ def get_rope_module(
         del model_module
         del model
         gc.collect()
-        torch.cuda.empty_cache()
+        empty_device_cache()
 
     return rope_module
 

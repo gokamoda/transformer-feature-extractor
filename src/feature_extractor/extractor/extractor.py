@@ -38,8 +38,9 @@ class FeatureExtractor:
         self,
         model_name_or_path: str,
         early_stop: bool = True,
+        device: str = "auto",
     ) -> None:
-        self.model = load_causal_model(model_name_or_path)
+        self.model = load_causal_model(model_name_or_path, device=device)
         self.tokenizer = load_tokenizer(model_name_or_path)
         self.architecture = get_model_architecture(self.model)
         self.early_stop = early_stop
