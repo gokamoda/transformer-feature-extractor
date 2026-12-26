@@ -40,6 +40,7 @@ conflicts = [
   [
     { extra = "cpu" },
     { extra = "gpu" },
+    { extra = "gpu-cu118" },
   ],
 ]
 
@@ -50,6 +51,8 @@ conflicts = [
 # (>=2.7.0) and index, since a required torch conflicts with these indexes.
 cpu = ["torch==2.7.0"]
 gpu = ["torch==2.7.0"]
+# For a server whose NVIDIA driver is too old for CUDA 12 (make install-cu118).
+gpu-cu118 = ["torch==2.7.0"]
 
 [tool.uv.sources]
 tokenizer-tools = { git = "https://github.com/gokamoda/tokenizer-tools.git", rev = "6ad2efe" }
@@ -57,6 +60,7 @@ torch = [
   { index = "pytorch-cpu-mac", extra = "cpu", marker = "platform_system == 'macOS'" },
   { index = "pytorch-cpu", extra = "cpu", marker = "platform_system != 'macOS'" },
   { index = "pytorch-gpu", extra = "gpu" },
+  { index = "pytorch-gpu-cu118", extra = "gpu-cu118" },
 ]
 
 [[tool.uv.index]]
@@ -72,6 +76,11 @@ explicit = true
 [[tool.uv.index]]
 name = "pytorch-gpu"
 url = "https://download.pytorch.org/whl/cu126"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-gpu-cu118"
+url = "https://download.pytorch.org/whl/cu118"
 explicit = true
 
 [tool.pytest.ini_options]

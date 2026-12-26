@@ -7,10 +7,20 @@ Hugging Face の causal LM に hook を掛けて、forward の途中の特徴（
 開発するとき（このリポジトリで作業するとき）:
 
 ```bash
-make install   # GPU があれば CUDA 版、なければ CPU 版の PyTorch を入れる
+make install         # GPU があれば CUDA 12.6 版、なければ CPU 版の PyTorch を入れる
+make install-cu118   # NVIDIA ドライバが CUDA 12 に対応していないサーバー用（CUDA 11.8 版）
 ```
 
-このリポジトリの開発環境は、`cpu` / `gpu` extra で PyTorch 2.7.0 の取得先を選ぶ（GPU は CUDA 12.6）。
+このリポジトリの開発環境は、`cpu` / `gpu` / `gpu-cu118` extra で PyTorch 2.7.0 の取得先を選ぶ。
+
+`uv run` の同期は止めておく。依存関係が変わったら `make install` をやり直す。
+
+```bash
+export UV_NO_SYNC=1
+```
+
+`uv run` は実行のたびに extra なしで同期し、`make install` で入れた torch を外すため。
+
 ライブラリの必須依存には torch を含めない。利用側で、マシンに合わせて PyTorch（2.7.0 以上）の版と取得先を指定する。
 
 ほかのリポジトリから使うときは、GitHub から rev を固定して取得する（`pyproject.toml`）:
