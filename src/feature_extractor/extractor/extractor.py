@@ -38,8 +38,14 @@ class FeatureExtractor:
         self,
         model_name_or_path: str,
         early_stop: bool = True,
+        device: str = "auto",
+        force_eager_attn_on_mps: bool = True,
     ) -> None:
-        self.model = load_causal_model(model_name_or_path)
+        self.model = load_causal_model(
+            model_name_or_path,
+            device=device,
+            force_eager_attn_on_mps=force_eager_attn_on_mps,
+        )
         self.tokenizer = load_tokenizer(model_name_or_path)
         self.architecture = get_model_architecture(self.model)
         self.early_stop = early_stop

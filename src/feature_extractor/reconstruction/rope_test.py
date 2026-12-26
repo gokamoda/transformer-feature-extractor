@@ -141,8 +141,8 @@ def test_gemma3_rope_layer_type_frequencies():
     assert "full_attention" in layer_types
 
     sequence_length = 3
-    hidden_states = torch.randn(1, sequence_length, 5)
-    position_ids = torch.arange(sequence_length).unsqueeze(0)
+    hidden_states = torch.randn(1, sequence_length, 5, device=model.device)
+    position_ids = torch.arange(sequence_length, device=model.device).unsqueeze(0)
 
     for layer_index, layer_type in enumerate(layer_types):
         cos_original, sin_original = original_rope_module(

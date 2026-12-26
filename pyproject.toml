@@ -9,7 +9,6 @@ readme = "README.md"
 requires-python = ">=3.12"
 
 dependencies = [
-    "torch>=2.7.0",
     "rich>=14.3.3",
     "pytz>=2026.1.post1",
     "tqdm>=4.67.3",
@@ -41,15 +40,19 @@ conflicts = [
   [
     { extra = "cpu" },
     { extra = "gpu" },
+    { extra = "gpu-cu118" },
   ],
 ]
 
 
 [project.optional-dependencies]
-# Backend selectors for development in this repository. Consumers declare
-# their own torch version and index; the library only requires torch>=2.7.0.
+# Backend selectors for development in this repository (make install picks
+# one). torch is not a required dependency: consumers declare their own torch
+# (>=2.7.0) and index, since a required torch conflicts with these indexes.
 cpu = ["torch==2.7.0"]
 gpu = ["torch==2.7.0"]
+# For a server whose NVIDIA driver is too old for CUDA 12 (make install-cu118).
+gpu-cu118 = ["torch==2.7.0"]
 
 [tool.uv.sources]
 tokenizer-tools = { git = "https://github.com/gokamoda/tokenizer-tools.git", rev = "6ad2efe" }
@@ -57,6 +60,7 @@ torch = [
   { index = "pytorch-cpu-mac", extra = "cpu", marker = "platform_system == 'macOS'" },
   { index = "pytorch-cpu", extra = "cpu", marker = "platform_system != 'macOS'" },
   { index = "pytorch-gpu", extra = "gpu" },
+  { index = "pytorch-gpu-cu118", extra = "gpu-cu118" },
 ]
 
 [[tool.uv.index]]
@@ -72,6 +76,11 @@ explicit = true
 [[tool.uv.index]]
 name = "pytorch-gpu"
 url = "https://download.pytorch.org/whl/cu126"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-gpu-cu118"
+url = "https://download.pytorch.org/whl/cu118"
 explicit = true
 
 [tool.pytest.ini_options]

@@ -7,11 +7,21 @@ Hugging Face の causal LM に hook を掛けて、forward の途中の特徴（
 開発するとき（このリポジトリで作業するとき）:
 
 ```bash
-make install   # GPU があれば CUDA 版、なければ CPU 版の PyTorch を入れる
+make install         # GPU があれば CUDA 12.6 版、なければ CPU 版の PyTorch を入れる
+make install-cu118   # NVIDIA ドライバが CUDA 12 に対応していないサーバー用（CUDA 11.8 版）
 ```
 
-このリポジトリの開発環境は、`cpu` / `gpu` extra で PyTorch 2.7.0 の取得先を選ぶ（GPU は CUDA 12.6）。
-ライブラリとしての必須依存は `torch>=2.7.0` とし、利用側ではマシンに合わせて PyTorch の版と取得先を指定する。
+このリポジトリの開発環境は、`cpu` / `gpu` / `gpu-cu118` extra で PyTorch 2.7.0 の取得先を選ぶ。
+
+`uv run` の同期は止めておく。依存関係が変わったら `make install` をやり直す。
+
+```bash
+export UV_NO_SYNC=1
+```
+
+`uv run` は実行のたびに extra なしで同期し、`make install` で入れた torch を外すため。
+
+ライブラリの必須依存には torch を含めない。利用側で、マシンに合わせて PyTorch（2.7.0 以上）の版と取得先を指定する。
 
 ほかのリポジトリから使うときは、GitHub から rev を固定して取得する（`pyproject.toml`）:
 
@@ -62,6 +72,8 @@ for batch, features in extractor.extract_features(loader):
 
 - `extract_features` はバッチごとに、入力のバッチと取り出した特徴（`HookResult`）を返す。
 - `HookResult` は `embeddings`, `layers`, `attn`, `mlp` を持ち、`layers`, `attn`, `mlp` は層ごとのリスト（指定していない層は `None`）。
+- `device` で載せる先を選ぶ。デフォルトの `"auto"` は CUDA、MPS、CPU の順に使えるものを選ぶ。`"cpu"`, `"mps"`, `"cuda"`, `"cuda:1"` などを渡すとそこに載せ、使えなければエラーになる。`"auto"` と `"cuda"` は、GPU が 2 枚以上あれば分けて載せる。
+- MPS では attention を eager で計算する。sdpa だとパディングの位置が NaN になり、2 層目から本物の token にも広がるため。sdpa を使うときは `force_eager_attn_on_mps=False` を渡す。
 - モデルだけ、tokenizer だけが要るときは `feature_extractor.models` の `load_causal_model`, `load_tokenizer` を使う。
 
 ## tokenizer
