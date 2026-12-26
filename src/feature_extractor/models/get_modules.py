@@ -1,5 +1,7 @@
 import copy
 import gc
+import sys
+import warnings
 from typing import Literal
 
 import torch
@@ -14,6 +16,32 @@ from feature_extractor.models.architecture import (
 from .load import empty_device_cache, load_causal_model
 
 
+def _stacklevel_outside_this_module() -> int:
+    """The `stacklevel` that points a warning at the first caller outside
+    this module (the public get_* functions call each other)."""
+    frame = sys._getframe(1)
+    level = 1
+    while frame is not None and frame.f_code.co_filename == __file__:
+        frame = frame.f_back
+        level += 1
+    return level
+
+
+def _load_model_from_name(
+    model_name: str | None, device: str = "auto"
+) -> PreTrainedModel:
+    """Load the model for the deprecated `model_name` path, with a warning."""
+    assert model_name is not None, "model_name must be provided if model is None"
+    warnings.warn(
+        "Loading a model via `model_name` is deprecated and will be removed in a "
+        "future version. Load it with `load_causal_model(model_name, device=...)` "
+        "and pass it as `model`.",
+        FutureWarning,
+        stacklevel=_stacklevel_outside_this_module(),
+    )
+    return load_causal_model(model_name, device=device)
+
+
 def _get_model_level_module(
     architecture: BaseModelArchitecture,
     module_field: str | None,
@@ -26,8 +54,7 @@ def _get_model_level_module(
 
     load_model_inside_function = model is None
     if load_model_inside_function:
-        assert model_name is not None, "model_name must be provided if model is None"
-        model = load_causal_model(model_name, device=device)
+        model = _load_model_from_name(model_name, device=device)
 
     model_module = getattr(model, architecture.model_field)
     module = copy.deepcopy(getattr(model_module, module_field))
@@ -47,7 +74,11 @@ def get_word_embedding_module(
     model_name: str | None = None,
     device: str = "auto",
 ) -> torch.nn.Module:
-    """Return a detached copy of the model's token embedding module."""
+    """Return a detached copy of the model's token embedding module.
+
+    `model_name` and `device` are deprecated: load the model with
+    `load_causal_model` and pass it as `model`.
+    """
     return _get_model_level_module(
         architecture=architecture,
         module_field=architecture.word_embedding_field,
@@ -64,7 +95,11 @@ def get_absolute_pos_embedding_module(
     model_name: str | None = None,
     device: str = "auto",
 ) -> torch.nn.Module:
-    """Return a detached copy of the model's absolute position embeddings."""
+    """Return a detached copy of the model's absolute position embeddings.
+
+    `model_name` and `device` are deprecated: load the model with
+    `load_causal_model` and pass it as `model`.
+    """
     return _get_model_level_module(
         architecture=architecture,
         module_field=architecture.absolute_pos_embedding_field,
@@ -82,6 +117,11 @@ def get_pre_attn_norm_module(
     model_name: str | None = None,
     device: str = "auto",
 ) -> torch.nn.Module:
+    """Return a detached copy of the layer's pre-attention norm.
+
+    `model_name` and `device` are deprecated: load the model with
+    `load_causal_model` and pass it as `model`.
+    """
     assert architecture.pre_attn_ln_field is not None, (
         "Architecture does not specify a pre-attention layer norm field."
     )
@@ -92,8 +132,7 @@ def get_pre_attn_norm_module(
         load_model_inside_function = False
 
     if load_model_inside_function:
-        assert model_name is not None, "model_name must be provided if model is None"
-        model = load_causal_model(model_name, device=device)
+        model = _load_model_from_name(model_name, device=device)
 
     model_module = getattr(model, architecture.model_field)
     layer_module = getattr(model_module, architecture.layers_field)[layer_index]
@@ -128,8 +167,7 @@ def _get_attn_norm_module(
         load_model_inside_function = False
 
     if load_model_inside_function:
-        assert model_name is not None, "model_name must be provided if model is None"
-        model = load_causal_model(model_name, device=device)
+        model = _load_model_from_name(model_name, device=device)
 
     model_module = getattr(model, architecture.model_field)
     layer_module = getattr(model_module, architecture.layers_field)[layer_index]
@@ -158,6 +196,9 @@ def get_q_norm_module(
 
     Only defined for architectures that set `attn_q_norm_field` (e.g. Qwen3,
     Gemma3). Raises if the architecture does not define one.
+
+    `model_name` and `device` are deprecated: load the model with
+    `load_causal_model` and pass it as `model`.
     """
     return _get_attn_norm_module(
         architecture=architecture,
@@ -181,6 +222,9 @@ def get_k_norm_module(
 
     Only defined for architectures that set `attn_k_norm_field` (e.g. Qwen3,
     Gemma3). Raises if the architecture does not define one.
+
+    `model_name` and `device` are deprecated: load the model with
+    `load_causal_model` and pass it as `model`.
     """
     return _get_attn_norm_module(
         architecture=architecture,
@@ -201,14 +245,18 @@ def get_qkv_proj_module_gpt2(
     model_name: str | None = None,
     device: str = "auto",
 ):
+    """Split GPT-2's fused Conv1D c_attn into separate q/k/v Linear modules.
+
+    `model_name` and `device` are deprecated: load the model with
+    `load_causal_model` and pass it as `model`.
+    """
     if model is None:
         load_model_inside_function = True
     else:
         load_model_inside_function = False
 
     if load_model_inside_function:
-        assert model_name is not None, "model_name must be provided if model is None"
-        model = load_causal_model(model_name, device=device)
+        model = _load_model_from_name(model_name, device=device)
 
     model_module = getattr(model, architecture.model_field)
     layer_module = getattr(model_module, architecture.layers_field)[layer_index]
@@ -282,14 +330,18 @@ def get_qkv_proj_module_independent_linear(
     model_name: str | None = None,
     device: str = "auto",
 ):
+    """Return detached copies of the layer's separate q/k/v Linear modules.
+
+    `model_name` and `device` are deprecated: load the model with
+    `load_causal_model` and pass it as `model`.
+    """
     if model is None:
         load_model_inside_function = True
     else:
         load_model_inside_function = False
 
     if load_model_inside_function:
-        assert model_name is not None, "model_name must be provided if model is None"
-        model = load_causal_model(model_name, device=device)
+        model = _load_model_from_name(model_name, device=device)
 
     model_module = getattr(model, architecture.model_field)
     layer_module = getattr(model_module, architecture.layers_field)[layer_index]
@@ -337,14 +389,18 @@ def get_o_proj_module(
     model: PreTrainedModel | None = None,
     model_name: str | None = None,
 ):
+    """Return a detached copy of the layer's attention output projection.
+
+    `model_name` is deprecated: load the model with `load_causal_model` and
+    pass it as `model`.
+    """
     if model is None:
         load_model_inside_function = True
     else:
         load_model_inside_function = False
 
     if load_model_inside_function:
-        assert model_name is not None, "model_name must be provided if model is None"
-        model = load_causal_model(model_name)
+        model = _load_model_from_name(model_name)
 
     model_module = getattr(model, architecture.model_field)
     layer_module = getattr(model_module, architecture.layers_field)[layer_index]
@@ -396,6 +452,11 @@ def get_v_proj_module(
     model: PreTrainedModel | None = None,
     model_name: str | None = None,
 ) -> torch.nn.Linear:
+    """Return a detached copy of the layer's v_proj as a Linear module.
+
+    `model_name` is deprecated: load the model with `load_causal_model` and
+    pass it as `model`.
+    """
     return _get_qkv_proj_module(
         architecture=architecture,
         layer_index=layer_index,
@@ -411,6 +472,11 @@ def get_q_proj_module(
     model: PreTrainedModel | None = None,
     model_name: str | None = None,
 ) -> torch.nn.Linear:
+    """Return a detached copy of the layer's q_proj as a Linear module.
+
+    `model_name` is deprecated: load the model with `load_causal_model` and
+    pass it as `model`.
+    """
     return _get_qkv_proj_module(
         architecture=architecture,
         layer_index=layer_index,
@@ -426,6 +492,11 @@ def get_k_proj_module(
     model: PreTrainedModel | None = None,
     model_name: str | None = None,
 ) -> torch.nn.Linear:
+    """Return a detached copy of the layer's k_proj as a Linear module.
+
+    `model_name` is deprecated: load the model with `load_causal_model` and
+    pass it as `model`.
+    """
     return _get_qkv_proj_module(
         architecture=architecture,
         layer_index=layer_index,
@@ -440,15 +511,18 @@ def get_rope_module(
     model: PreTrainedModel | None = None,
     model_name: str | None = None,
 ) -> torch.nn.Module:
+    """Return a detached copy of the model's rotary embedding module.
 
+    `model_name` is deprecated: load the model with `load_causal_model` and
+    pass it as `model`.
+    """
     if model is None:
         load_model_inside_function = True
     else:
         load_model_inside_function = False
 
     if load_model_inside_function:
-        assert model_name is not None, "model_name must be provided if model is None"
-        model = load_causal_model(model_name)
+        model = _load_model_from_name(model_name)
 
     model_module = getattr(model, architecture.model_field)
     assert architecture.rope_field is not None, (
@@ -481,6 +555,9 @@ def get_rope_frequencies(
     `sliding_attention_inv_freq` vs `full_attention_inv_freq`, since sliding
     and full-attention layers use different rope_theta), selected via
     `model_config.layer_types[layer_index]`.
+
+    `model_name` is deprecated: load the model with `load_causal_model` and
+    pass it as `model`.
     """
     if rope_module is None:
         rope_module = get_rope_module(
