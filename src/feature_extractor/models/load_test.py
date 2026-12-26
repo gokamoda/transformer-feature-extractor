@@ -74,3 +74,30 @@ def test_invalid_device_raises(monkeypatch, device):
 def test_load_on_cpu():
     model = load_causal_model("openai-community/gpt2", device="cpu")
     assert model.device.type == "cpu"
+
+
+def _padded_gpt2_logits(model):
+    tokenizer = load_tokenizer("openai-community/gpt2")
+    batch = tokenizer(
+        ["Hello, world!", "Testing MLP reconstruction now."],
+        return_tensors="pt",
+        padding=True,
+    ).to(model.device)
+    with torch.no_grad():
+        logits = model(**batch).logits
+    return logits[batch["attention_mask"].bool()]
+
+
+@pytest.mark.skipif(not torch.backends.mps.is_available(), reason="needs MPS")
+def test_mps_padding_gives_no_nan():
+    model = load_causal_model("openai-community/gpt2", device="mps")
+    assert model.config._attn_implementation == "eager"
+    assert not torch.isnan(_padded_gpt2_logits(model)).any()
+
+
+@pytest.mark.skipif(not torch.backends.mps.is_available(), reason="needs MPS")
+def test_mps_keeps_sdpa_when_not_forced():
+    model = load_causal_model(
+        "openai-community/gpt2", device="mps", force_eager_attn_on_mps=False
+    )
+    assert model.config._attn_implementation == "sdpa"

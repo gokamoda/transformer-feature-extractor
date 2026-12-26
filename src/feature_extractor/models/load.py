@@ -44,16 +44,27 @@ def resolve_device(device: str = "auto") -> str:
     )
 
 
-def load_causal_model(model_name_or_path: str, device: str = "auto") -> PreTrainedModel:
+def load_causal_model(
+    model_name_or_path: str,
+    device: str = "auto",
+    force_eager_attn_on_mps: bool = True,
+) -> PreTrainedModel:
     """Load the model on `device` (see `resolve_device`). With "auto" or
-    "cuda" and more than one GPU, the model is split across them."""
+    "cuda" and more than one GPU, the model is split across them.
+
+    On MPS, sdpa attention turns padded positions into NaN, and from the
+    second layer on the NaN spreads to the real tokens. So on MPS the model
+    uses eager attention unless `force_eager_attn_on_mps` is False."""
     device = resolve_device(device)
+    kwargs = {}
+    if device == "mps" and force_eager_attn_on_mps:
+        kwargs["attn_implementation"] = "eager"
     if device == "cuda" and torch.cuda.device_count() > 1:
         model = AutoModelForCausalLM.from_pretrained(
             model_name_or_path, device_map="auto"
         )
     else:
-        model = AutoModelForCausalLM.from_pretrained(model_name_or_path)
+        model = AutoModelForCausalLM.from_pretrained(model_name_or_path, **kwargs)
         model = model.to(device)  # type: ignore
 
     model.eval()

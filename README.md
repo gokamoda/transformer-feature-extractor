@@ -63,6 +63,7 @@ for batch, features in extractor.extract_features(loader):
 - `extract_features` はバッチごとに、入力のバッチと取り出した特徴（`HookResult`）を返す。
 - `HookResult` は `embeddings`, `layers`, `attn`, `mlp` を持ち、`layers`, `attn`, `mlp` は層ごとのリスト（指定していない層は `None`）。
 - `device` で載せる先を選ぶ。デフォルトの `"auto"` は CUDA、MPS、CPU の順に使えるものを選ぶ。`"cpu"`, `"mps"`, `"cuda"`, `"cuda:1"` などを渡すとそこに載せ、使えなければエラーになる。`"auto"` と `"cuda"` は、GPU が 2 枚以上あれば分けて載せる。
+- MPS では attention を eager で計算する。sdpa だとパディングの位置が NaN になり、2 層目から本物の token にも広がるため。sdpa を使うときは `force_eager_attn_on_mps=False` を渡す。
 - モデルだけ、tokenizer だけが要るときは `feature_extractor.models` の `load_causal_model`, `load_tokenizer` を使う。
 
 ## tokenizer
