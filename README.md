@@ -11,7 +11,7 @@ make install   # GPU があれば CUDA 版、なければ CPU 版の PyTorch を
 ```
 
 このリポジトリの開発環境は、`cpu` / `gpu` extra で PyTorch 2.7.0 の取得先を選ぶ（GPU は CUDA 12.6）。
-ライブラリとしての必須依存は `torch>=2.7.0` とし、利用側ではマシンに合わせて PyTorch の版と取得先を指定する。
+ライブラリの必須依存には torch を含めない。利用側で、マシンに合わせて PyTorch（2.7.0 以上）の版と取得先を指定する。
 
 ほかのリポジトリから使うときは、GitHub から rev を固定して取得する（`pyproject.toml`）:
 
